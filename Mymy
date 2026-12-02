@@ -1,8 +1,8 @@
 import os, requests, asyncio, time
 from telegram import Bot
+TOKEN = os.getenv("TOKEN")
+CHAT_ID = os.getenv("CHAT_ID")
 
-TOKEN = os.getenv("9047183166:AAEto2ldP-QU6hpTDXbY1P2ZxlMwHF-vuXM")
-CHAT_ID = os.getenv("1203196688")
 bot = Bot(token=TOKEN)
 
 def get_top_100():
