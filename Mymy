@@ -1,0 +1,52 @@
+import os, requests, asyncio, time
+from telegram import Bot
+
+TOKEN = os.getenv("9047183166:AAEto2ldP-QU6hpTDXbY1P2ZxlMwHF-vuXM")
+CHAT_ID = os.getenv("1203196688")
+bot = Bot(token=TOKEN)
+
+def get_top_100():
+    url = "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1"
+    try:
+        data = requests.get(url, timeout=20).json()
+        return [c['symbol'].upper() + "USDT" for c in data]
+    except:
+        return ["BTCUSDT","ETHUSDT","SOLUSDT"]
+
+def get_klines(symbol, interval):
+    url = f"https://api.binance.com/api/v3/klines?symbol={symbol}&interval={interval}&limit=55"
+    try:
+        return requests.get(url, timeout=10).json()
+    except:
+        return []
+
+async def scan():
+    print("Scanning Top 100...")
+    for sym in get_top_100():
+        daily = get_klines(sym, "1d")
+        h1 = get_klines(sym, "1h")
+        if len(daily) < 3 or len(h1) < 50:
+            continue
+        prev_high = float(daily[-2][2])
+        prev_low = float(daily[-2][3])
+        price = float(h1[-1][4])
+        closes = [float(x[4]) for x in h1]
+        ema = sum(closes[-50:]) / 50
+        near_high = abs(price - prev_high) / prev_high < 0.01
+        near_low = abs(price - prev_low) / prev_low < 0.01
+        near_ema = abs(price - ema) / ema < 0.005
+
+        if near_high and price > ema and near_ema:
+            msg = f"🚨 {sym} - LONG\nDaily High er kache\nPrice: {price}\nEntry: 1H Rejection Close e\nSL: 1H Swing Low er niche"
+            await bot.send_message(chat_id=CHAT_ID, text=msg)
+        if near_low and price < ema and near_ema:
+            msg = f"🚨 {sym} - SHORT\nDaily Low er kache\nPrice: {price}\nEntry: 1H Rejection Close e\nSL: 1H Swing High er upore"
+            await bot.send_message(chat_id=CHAT_ID, text=msg)
+    print("Scan sesh, 1h wait...")
+
+async def main():
+    while True:
+        await scan()
+        await asyncio.sleep(3600)
+
+asyncio.run(main())
